@@ -6,12 +6,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
@@ -118,10 +115,10 @@ fun HomeScreen(
                             QuickActionCard(icon = Icons.Filled.Group, label = "Peers", onClick = {})
                         }
                         item {
-                            QuickActionCard(icon = Icons.Filled.MenuBook, label = "Papers", onClick = onNavigateToResearch)
+                            QuickActionCard(icon = Icons.AutoMirrored.Filled.MenuBook, label = "Papers", onClick = onNavigateToResearch)
                         }
                         item {
-                            QuickActionCard(icon = Icons.Filled.Code, label = "Prep", onClick = onNavigateToPlacement)
+                            QuickActionCard(icon = Icons.Filled.AutoAwesome, label = "Prep", onClick = onNavigateToPlacement)
                         }
                         item {
                             QuickActionCard(icon = Icons.Filled.Event, label = "Insights", onClick = {})

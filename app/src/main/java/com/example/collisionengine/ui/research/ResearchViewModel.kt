@@ -1,51 +1,70 @@
 package com.example.collisionengine.ui.research
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.collisionengine.data.model.ChatMessage
+import com.example.collisionengine.data.network.CampusGenieSearchEngine
 import com.example.collisionengine.data.network.DatabricksClient
+import com.example.collisionengine.data.network.LocalDatasetClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import com.example.collisionengine.data.model.ChatMessage
-import kotlinx.coroutines.launch
 
-class ResearchViewModel : ViewModel() {
+class ResearchViewModel(application: Application) : AndroidViewModel(application) {
+
     private val _queryText = MutableStateFlow("")
     val queryText: StateFlow<String> = _queryText.asStateFlow()
-    
+
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
-    
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    init {
+        CampusGenieSearchEngine.init(application.applicationContext)
+        LocalDatasetClient.init(application.applicationContext)
+    }
 
     fun onQueryChanged(newText: String) {
         _queryText.value = newText
     }
 
     fun askDatabricks() {
-        val query = _queryText.value
+        val query = _queryText.value.trim()
         if (query.isBlank()) return
-        
+
         val userMsg = ChatMessage(text = query, isUser = true)
         _messages.value = _messages.value + userMsg
-        
+
         _isLoading.value = true
-        _queryText.value = "" // clear input
-        
+        _queryText.value = ""
+
         viewModelScope.launch {
-            val result = DatabricksClient.askGenie(query)
-            
-            // Add AI response, making TopMatch dynamic based on extracted names
-            val extractedNames = com.example.collisionengine.data.network.NvidiaClient.extractNames(result)
-            val matchedProfiles = com.example.collisionengine.data.network.LocalDatasetClient.searchProfilesByNames(extractedNames)
-            
+            var answerText = ""
+            try {
+                val liveDatabricks = DatabricksClient.askGenie(query)
+                if (liveDatabricks.isNotBlank() && !liveDatabricks.contains("Failed", true) && !liveDatabricks.contains("not directly related", true)) {
+                    answerText = liveDatabricks
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            if (answerText.isBlank()) {
+                val genieSearch = CampusGenieSearchEngine.answerQuery(query)
+                answerText = genieSearch.text
+            }
+
+            val mentionedProfiles = LocalDatasetClient.extractProfilesMentionedInText(answerText)
+
             val aiMsg = ChatMessage(
-                text = result, 
-                isUser = false, 
-                isTopMatch = matchedProfiles.isNotEmpty(),
-                topMatches = matchedProfiles
+                text = answerText,
+                isUser = false,
+                isTopMatch = mentionedProfiles.isNotEmpty(),
+                topMatches = mentionedProfiles
             )
             _messages.value = _messages.value + aiMsg
             _isLoading.value = false

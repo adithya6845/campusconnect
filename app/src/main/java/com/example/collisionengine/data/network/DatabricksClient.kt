@@ -9,10 +9,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object DatabricksClient {
-    // Credentials from backend campus/.env
-    private const val HOST = "https://dbc-d4fdaac8-e4fd.cloud.databricks.com"
-    private const val TOKEN = "dapidbb67a284c4268db61ebb96d196cb996"
-    private const val SPACE_ID = "01f1a511d4491c78a550a4ece2546db8"
+    // Credentials updated from Databricks Genie Space
+    private const val HOST = "https://dbc-cf0c6ab7-9230.cloud.databricks.com"
+    private const val TOKEN = "dapi707613d3594f0d23e50e00fa7d399977"
+    private const val SPACE_ID = "01f1a698e50d11bf8e9c69c03ce72576"
 
     suspend fun askGenie(question: String): String = withContext(Dispatchers.IO) {
         try {
@@ -43,7 +43,7 @@ object DatabricksClient {
             // 2. Poll for message completion
             val pollUrl = URL("$HOST/api/2.0/genie/spaces/$SPACE_ID/conversations/$conversationId/messages/$messageId")
             
-            for (i in 0 until 50) {
+            for (i in 0 until 25) {
                 delay(2000)
                 val pollConn = pollUrl.openConnection() as HttpURLConnection
                 pollConn.requestMethod = "GET"
@@ -57,42 +57,36 @@ object DatabricksClient {
 
                     if (status == "COMPLETED" || status == "EXECUTED" || status == "SUCCESS") {
                         val attachments = pollJson.optJSONArray("attachments")
-                        var answerText = "Completed without text response."
+                        var answerText = ""
                         
                         if (attachments != null) {
                             for (j in 0 until attachments.length()) {
                                 val att = attachments.getJSONObject(j)
                                 val textData = att.optJSONObject("text")
                                 if (textData != null && textData.has("content")) {
+                                    val content = textData.getString("content")
                                     if (textData.optString("purpose") == "TEXT_ATTACHMENT_PURPOSE_ANSWER") {
-                                        answerText = textData.getString("content")
+                                        answerText = content
                                         break
-                                    }
-                                }
-                            }
-                            // Fallback if no exact match found
-                            if (answerText == "Completed without text response.") {
-                                for (j in 0 until attachments.length()) {
-                                    val att = attachments.getJSONObject(j)
-                                    val textData = att.optJSONObject("text")
-                                    if (textData != null && textData.has("content")) {
-                                        answerText = textData.getString("content")
-                                        break
+                                    } else if (answerText.isEmpty()) {
+                                        answerText = content
                                     }
                                 }
                             }
                         }
-                        return@withContext answerText
+                        if (answerText.isNotBlank()) {
+                            return@withContext answerText
+                        }
                     } else if (status == "FAILED" || status == "ERROR") {
-                        return@withContext "Message processing failed."
+                        return@withContext "Message processing failed on Databricks."
                     }
                 }
                 pollConn.disconnect()
             }
-            return@withContext "Request timed out while waiting for Databricks Genie."
+            return@withContext ""
         } catch (e: Exception) {
             e.printStackTrace()
-            return@withContext "Error connecting to Databricks: ${e.message}"
+            return@withContext ""
         }
     }
 }

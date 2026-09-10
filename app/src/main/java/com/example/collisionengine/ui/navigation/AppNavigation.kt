@@ -26,6 +26,9 @@ import com.example.collisionengine.ui.profile.ProfileScreen
 import com.example.collisionengine.ui.notifications.NotificationsScreen
 import com.example.collisionengine.ui.addpaper.AddPaperScreen
 
+import com.example.collisionengine.ui.simulator.WhatIfSimulatorScreen
+import com.example.collisionengine.ui.simulator.WhatIfSimulatorViewModel
+
 @Composable
 fun AppNavigation(navController: NavHostController = rememberNavController()) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -34,14 +37,13 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
     val showBottomNav = currentRoute in listOf(
         Screen.Home.route,
         Screen.Research.route,
+        Screen.Placement.route,
+        Screen.Simulator.route,
         Screen.Messages.route,
         Screen.Profile.route
     )
     
-    val backgroundColor = when (currentRoute) {
-        Screen.Placement.route -> androidx.compose.ui.graphics.Color(0xFF0F172A) // Dark
-        else -> com.example.collisionengine.ui.theme.BackgroundLight // Light
-    }
+    val backgroundColor = com.example.collisionengine.ui.theme.BackgroundLight
 
     val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
     val isKeyboardOpen = imeBottom > 0
@@ -51,7 +53,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
             if (showBottomNav && !isKeyboardOpen) {
                 val navBarRoute = when (currentRoute) {
                     Screen.Home.route -> "home"
-                    Screen.Research.route -> "research"
+                    Screen.Research.route, Screen.Placement.route, Screen.Simulator.route -> "research"
                     Screen.Messages.route -> "messages"
                     Screen.Profile.route -> "profile"
                     else -> "home"
@@ -145,9 +147,6 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
                     com.example.collisionengine.ui.placement.PlacementScreen(
                         viewModel = viewModel,
                         onNavigateBack = { navController.popBackStack() },
-                        onFindCollisions = { query -> 
-                            navController.navigate(Screen.Results.createRoute("Placement", query))
-                        },
                         onMatchClick = { match ->
                             val encodedReason = java.net.URLEncoder.encode(match.matchReasonText, "UTF-8")
                             navController.navigate(
@@ -155,7 +154,25 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
                                     name = match.name,
                                     role = match.role,
                                     reason = encodedReason,
-                                    score = 98 // Hardcode for now
+                                    score = 98
+                                )
+                            )
+                        }
+                    )
+                }
+                composable(route = Screen.Simulator.route) {
+                    val viewModel: com.example.collisionengine.ui.placement.PlacementViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+                    com.example.collisionengine.ui.placement.PlacementScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = { navController.popBackStack() },
+                        onMatchClick = { match ->
+                            val encodedReason = java.net.URLEncoder.encode(match.matchReasonText, "UTF-8")
+                            navController.navigate(
+                                Screen.Explanation.createRoute(
+                                    name = match.name,
+                                    role = match.role,
+                                    reason = encodedReason,
+                                    score = 98
                                 )
                             )
                         }

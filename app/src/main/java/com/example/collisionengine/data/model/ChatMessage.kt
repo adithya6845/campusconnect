@@ -10,10 +10,24 @@ data class ProfileMatch(
     val tags: List<String>
 )
 
+data class DecisionAnalysis(
+    val skillCoverage: String,
+    val skillCoveragePercent: Int = 92,
+    val projectFeasibility: String,
+    val projectFeasibilityPercent: Int = 87,
+    val missingSkill: String,
+    val relevantFaculty: String,
+    val relatedResearch: String,
+    val potentialOutcomes: String,
+    val suggestedProjectTitle: String? = null,
+    val suggestedProjectDesc: String? = null
+)
+
 data class ChatMessage(
     val id: String = UUID.randomUUID().toString(),
     val text: String,
     val isUser: Boolean,
-    val isTopMatch: Boolean = false, // If true, rendering will include the TopMatchCard
-    val topMatches: List<ProfileMatch> = emptyList()
+    val isTopMatch: Boolean = false,
+    val topMatches: List<ProfileMatch> = emptyList(),
+    val decisionAnalysis: DecisionAnalysis? = null
 )

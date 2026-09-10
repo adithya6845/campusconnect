@@ -5,6 +5,7 @@ sealed class Screen(val route: String) {
     object Home : Screen("home")
     object Research : Screen("research")
     object Placement : Screen("placement")
+    object Simulator : Screen("simulator")
     
     // Pass query encoded to avoid breaking the navigation string
     object Results : Screen("results/{type}/{query}") {

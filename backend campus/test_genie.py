@@ -1,6 +1,7 @@
 import os
 import asyncio
 import httpx
+import json
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -14,39 +15,37 @@ headers = {
     "Content-Type": "application/json",
 }
 
-async def main():
-    print(f"Connecting to Genie Space: {space} on {host}...")
+async def query_genie(prompt: str):
+    print(f"\n--- Testing Query: '{prompt}' ---")
     async with httpx.AsyncClient(timeout=60.0) as client:
-        # 1. Start Conversation
         start_url = f"{host}/api/2.0/genie/spaces/{space}/start-conversation"
-        payload = {"content": "Who has worked on edge AI projects?"}
-        r = await client.post(start_url, json=payload, headers=headers)
-        print("Start Status:", r.status_code)
+        r = await client.post(start_url, json={"content": prompt}, headers=headers)
         data = r.json()
-        print("Start Response:", data)
-        
         conv_id = data.get("conversation_id")
         msg_id = data.get("id") or data.get("message_id")
         
         if not conv_id or not msg_id:
-            print("Could not get conversation or message ID")
+            print("Failed to start:", data)
             return
             
-        print(f"Polling message status for conv={conv_id}, msg={msg_id}...")
-        for i in range(10):
-            await asyncio.sleep(3)
+        for i in range(15):
+            await asyncio.sleep(2)
             poll_url = f"{host}/api/2.0/genie/spaces/{space}/conversations/{conv_id}/messages/{msg_id}"
             poll_res = await client.get(poll_url, headers=headers)
-            print(f"Poll #{i+1} [{poll_res.status_code}]:", poll_res.json().get("status"))
-            status = poll_res.json().get("status")
+            res_json = poll_res.json()
+            status = res_json.get("status")
             if status in ["COMPLETED", "EXECUTED", "SUCCESS"]:
-                import json
-                print("Full Genie Poll Response JSON:")
-                print(json.dumps(poll_res.json(), indent=2))
+                print("STATUS:", status)
+                attachments = res_json.get("attachments", [])
+                for att in attachments:
+                    if "text" in att:
+                        print("GENIE ANSWER:", att["text"].get("content"))
+                    if "query" in att:
+                        print("GENERATED SQL:", att["query"].get("query"))
                 break
             elif status in ["FAILED", "ERROR"]:
-                print("Genie Error:", poll_res.json())
+                print("FAILED:", res_json)
                 break
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(query_genie("What if I collaborate with Aarav + Sophia to build an AI powered campus traffic system?"))
