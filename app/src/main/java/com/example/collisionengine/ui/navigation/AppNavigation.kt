@@ -118,6 +118,7 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
                     HomeScreen(
                         onNavigateToResearch = { navController.navigate(Screen.Research.route) },
                         onNavigateToPlacement = { navController.navigate(Screen.Placement.route) },
+                        onNavigateToSimulator = { navController.navigate(Screen.Simulator.route) },
                         onNavigateToNotifications = { navController.navigate(Screen.Notifications.route) }
                     )
                 }
@@ -161,21 +162,10 @@ fun AppNavigation(navController: NavHostController = rememberNavController()) {
                     )
                 }
                 composable(route = Screen.Simulator.route) {
-                    val viewModel: com.example.collisionengine.ui.placement.PlacementViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
-                    com.example.collisionengine.ui.placement.PlacementScreen(
+                    val viewModel: WhatIfSimulatorViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+                    WhatIfSimulatorScreen(
                         viewModel = viewModel,
-                        onNavigateBack = { navController.popBackStack() },
-                        onMatchClick = { match ->
-                            val encodedReason = java.net.URLEncoder.encode(match.matchReasonText, "UTF-8")
-                            navController.navigate(
-                                Screen.Explanation.createRoute(
-                                    name = match.name,
-                                    role = match.role,
-                                    reason = encodedReason,
-                                    score = 98
-                                )
-                            )
-                        }
+                        onNavigateBack = { navController.popBackStack() }
                     )
                 }
                 composable(route = Screen.Messages.route) {

@@ -32,6 +32,7 @@ import com.example.collisionengine.data.state.GlobalProfileState
 fun HomeScreen(
     onNavigateToResearch: () -> Unit,
     onNavigateToPlacement: () -> Unit,
+    onNavigateToSimulator: () -> Unit,
     onNavigateToNotifications: () -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -119,6 +120,9 @@ fun HomeScreen(
                         }
                         item {
                             QuickActionCard(icon = Icons.Filled.AutoAwesome, label = "Prep", onClick = onNavigateToPlacement)
+                        }
+                        item {
+                            QuickActionCard(icon = Icons.Filled.AutoAwesome, label = "What If", onClick = onNavigateToSimulator)
                         }
                         item {
                             QuickActionCard(icon = Icons.Filled.Event, label = "Insights", onClick = {})

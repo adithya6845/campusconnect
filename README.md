@@ -1,142 +1,87 @@
 # Campus Connect
 
+Campus Connect is a native Android prototype for finding campus peers and faculty around research, placement, and project interests. It uses bundled synthetic JSON data, Jetpack Compose screens, local matching logic, and an optional FastAPI service.
 
+> **Status:** Prototype. The Android research and placement flows can query Databricks Genie and fall back to local responses. The FastAPI backend is a separate service. The What If simulator analyzes bundled data locally. These pieces are not a production deployment.
 
-Campus Connect is a native Android application for discovering potential peer, researcher, and faculty connections around shared campus interests. It combines Jetpack Compose screens, local synthetic datasets, a matching simulator, and an optional FastAPI service.
+## What the prototype includes
 
+- Research and placement query flows, match cards, and explanations of shared skills or experience.
+- A What If simulator for exploring collaborators, skill coverage, project feasibility, and suggested outcomes.
+- Conversation starters and chat screens. The chat client uses Supabase; its current user and connection identifiers are mock values, and there is no sign-in flow.
+- Bundled JSON datasets for students, faculty, projects, research, and placements. The root `dataset/` files have copies in the Android assets.
+- A separate FastAPI service with health, question, and scenario-simulation endpoints. Its question endpoint uses Databricks Genie when configured and otherwise returns a local simulated response.
 
+The bundled profiles and matches are synthetic examples, not real institutional data. The matching and simulation logic is prototype logic and should not be treated as verified recommendations.
 
-> **Project status:** This is a hackathon-oriented prototype. The Android UI, mock data, matching flow, explanations, conversation starters, and feedback flow are present; direct Databricks/Genie integration and several production-oriented phases remain unfinished.
-> 
-
-
-## Features
-
-
-
-- Research and placement-oriented discovery across interests, methods, domains, and roles.
-- 
-- Match cards with explanations of overlapping interests and experience.
-- 
-- Conversation-starter and connection flows for LinkedIn, email, and in-app chat surfaces.
-- 
-- Interactive “what-if” collaboration simulator.
-- 
-- Local JSON datasets for students, faculty, projects, research, and placement information.
-- 
-- Optional Databricks Genie querying through the FastAPI backend, with a simulated response path when live credentials are not configured.
-- 
-
-
-The bundled profiles and generated matches are synthetic examples, not real institutional data.
-
-
-
-## Technology
-
-
-
-- Kotlin, Android Gradle Plugin, Jetpack Compose, Material 3, Navigation Compose, and ViewModel/StateFlow patterns.
-- 
-- Python 3.11+, FastAPI, Uvicorn, Pydantic, `python-dotenv`, `httpx`, and `requests` for the backend.
-- 
-- Gradle Kotlin DSL with the included Gradle wrapper.
-- 
-
-
-The Android module currently declares `minSdk 26`, `targetSdk 35`, and `compileSdk 35`.
-
-
-
-## Repository layout
-
-
+## Project structure
 
 ```text
-
 app/                         Android application module
-
-backend campus/              FastAPI backend and Genie service
-
-dataset/                     JSON datasets and SQL schema
-
-app/src/main/assets/         Android-bundled dataset copies
-
-gradlew, gradlew.bat         Gradle wrapper launchers
-
-IMPLEMENTATION_PLAN.md       Architecture and implementation plan
-
-PROJECT_TRACKER.md           Current phase tracker
-
+app/src/main/java/           Compose screens, navigation, view models, and data logic
+app/src/main/assets/         JSON datasets packaged with the Android app
+backend campus/              Optional FastAPI service and Genie client
+dataset/                     JSON source datasets and SQL schema
+gradle/                      Gradle wrapper and dependency version catalog
+IMPLEMENTATION_PLAN.md       Project architecture notes
+PROJECT_TRACKER.md           Development phase tracker
 ```
 
+The Android app uses local JSON assets and also contains a direct Databricks client. The backend is not the Android app's server or configuration layer. Backend `.env` settings do not configure the Android client.
 
+## Android setup and run
 
-## Setup
+Install Android Studio with JDK 21 for the Gradle daemon and Android SDK platform 35. The app compiles for Java 17 and supports Android SDK 26 or newer. Open the repository root in Android Studio, let Gradle sync, then run the `app` configuration on an emulator or device.
 
-
-
-Open the repository root in Android Studio with a JDK 17-compatible Android SDK, allow Gradle to sync, and run the `app` configuration on an emulator or device:
-
-
+To build a debug APK from the repository root:
 
 ```bash
-
 ./gradlew assembleDebug
-
 ```
 
-
-
-For the optional backend:
-
-
+To install it on a connected device or running emulator:
 
 ```bash
-
-cd "backend campus"
-
-python -m venv .venv
-
-source .venv/bin/activate
-
-pip install -r requirements.txt
-
-cp .env.example .env
-
-python main.py
-
+./gradlew installDebug
 ```
 
+The included Gradle wrapper downloads Gradle 8.9 if it is not already available.
 
+## Optional FastAPI backend
 
-The backend exposes `/`, `/api/health`, `/api/ask`, and `/api/simulate`. Live Databricks queries require credentials in `.env`; the local simulated path can be used without them.
+The backend requires Python and pip. From the repository root:
 
+```bash
+cd "backend campus"
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+python main.py
+```
 
+The service listens on `0.0.0.0:8000` by default. `HOST` and `PORT` in `.env` can override those values. For live Genie queries, set `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, and `GENIE_SPACE_ID` in the backend `.env` file. Without configured values, `/api/ask` uses the local simulated response path. Keep real tokens in the ignored `.env` file; do not commit them.
 
-## Testing
+Available routes are `GET /`, `GET /api/health`, `POST /api/ask`, and `POST /api/simulate`. FastAPI's interactive API docs are at `/docs` while the service is running.
 
+The backend currently allows requests from any CORS origin. Restrict the allowed origins before exposing it beyond local development.
 
+## Tests and validation
 
-The repository does not provide a comprehensive documented test command or CI run. The Gradle wrapper can run the Android tests with `./gradlew test`; the backend probe scripts require external API credentials.
+Run the Android Gradle test task from the repository root:
 
+```bash
+./gradlew test
+```
 
+There are no committed Android unit or instrumentation test source files at present. The repository's `backend campus/test_genie.py` and root `test_nvidia_api.py` are live provider probes, not offline unit tests; they require external service access and credentials. Do not run them as part of a credential-free local test pass.
 
-## Security, privacy, and licensing
+For a backend syntax check, run this from `backend campus/`:
 
+```bash
+python -m compileall -q main.py services
+```
 
+## License
 
-Keep `.env` files and API tokens out of version control. Before exposing the backend publicly, replace its permissive CORS setting with the specific client origins required. Review any future real student or faculty data for access-control and privacy requirements.
-
-
-
-No `LICENSE` file is present, and GitHub reports no detected repository license. Treat the project as currently unlicensed unless the copyright holder adds an explicit license.
-
-
-
-
-
-
-
-
-
+No `LICENSE` file is included in this repository.
