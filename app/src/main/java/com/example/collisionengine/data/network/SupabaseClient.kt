@@ -1,5 +1,7 @@
 package com.example.collisionengine.data.network
 
+import com.example.collisionengine.BuildConfig
+
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
@@ -10,14 +12,15 @@ object SupabaseClient {
     private const val SUPABASE_URL = "https://otdxrxyojmlbllpbbwfi.supabase.co"
     
     // Paste your Anon Key here
-    private const val SUPABASE_KEY = "sb_publishable_nmRPk6YXjBRhYuViLb1J7Q_OR5q20sO"
-
-    val client = createSupabaseClient(
-        supabaseUrl = SUPABASE_URL,
-        supabaseKey = SUPABASE_KEY
-    ) {
-        install(Postgrest)
-        install(Realtime)
+    private val SUPABASE_KEY = BuildConfig.SUPABASE_KEY
+    val client by lazy {
+        createSupabaseClient(
+            supabaseUrl = SUPABASE_URL,
+            supabaseKey = SUPABASE_KEY
+        ) {
+            install(Postgrest)
+            install(Realtime)
+        }
     }
     
     private fun normalizeName(name: String?): String {
@@ -28,7 +31,7 @@ object SupabaseClient {
     }
 
     suspend fun searchProfilesByNames(names: List<String>): List<com.example.collisionengine.data.model.ProfileMatch> {
-        if (names.isEmpty()) return emptyList()
+        if (SUPABASE_KEY.isBlank() || names.isEmpty()) return emptyList()
         
         val normalizedNames = names.map { normalizeName(it) }
         val matches = mutableListOf<com.example.collisionengine.data.model.ProfileMatch>()

@@ -47,6 +47,17 @@ To install it on a connected device or running emulator:
 
 The included Gradle wrapper downloads Gradle 8.9 if it is not already available.
 
+## Optional Android provider configuration
+
+The NVIDIA and Supabase Android clients read optional values from the repository-root `local.properties` file, which is already ignored by Git. Add these entries to the existing file (keep any `sdk.dir` entry Android Studio has written):
+
+```properties
+nvidiaApiKey=your-local-NVIDIA-key
+supabaseKey=your-Supabase-anon-key
+```
+
+With no NVIDIA key, answer enhancement falls back to the Genie response. Supabase-backed chat/profile requests require a configured key. Never use a Supabase `service_role` key in the Android client. Values placed in Gradle `BuildConfig` are compiled into the APK and can be extracted; do not distribute an APK containing a private NVIDIA key. For production, route privileged provider calls through a server-side service and configure Supabase row-level security. Removing credentials from the current source does not remove them from Git history; revoke or rotate any key that was real.
+
 ## Optional FastAPI backend
 
 The backend requires Python and pip. From the repository root:

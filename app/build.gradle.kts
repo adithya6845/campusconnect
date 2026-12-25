@@ -1,9 +1,20 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     id("org.jetbrains.kotlin.plugin.serialization") version "2.0.21"
 }
+
+val localConfig = Properties()
+val localConfigFile = rootProject.file("local.properties")
+if (localConfigFile.isFile) {
+    localConfigFile.inputStream().use { localConfig.load(it) }
+}
+
+fun buildConfigString(value: String): String =
+    "\"${value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")}\""
 
 android {
     namespace = "com.example.collisionengine"
@@ -17,6 +28,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "NVIDIA_API_KEY", buildConfigString(localConfig.getProperty("nvidiaApiKey", "")))
+        buildConfigField("String", "SUPABASE_KEY", buildConfigString(localConfig.getProperty("supabaseKey", "")))
     }
 
     buildTypes {
@@ -37,6 +50,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
